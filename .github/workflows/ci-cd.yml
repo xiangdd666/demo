@@ -1,0 +1,61 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: # 手动触发
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🧾 Checkout code
+        uses: actions/checkout@v4
+
+      - name: ☕ Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 🧱 Build with Maven
+        run: mvn clean package -DskipTests
+
+      - name: 📦 Build Docker image
+        run: |
+          docker build -t your_dockerhub_user/your-app:${{ github.sha }} .
+          docker tag your_dockerhub_user/your-app:${{ github.sha }} your_dockerhub_user/your-app:latest
+
+      - name: 🔐 Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: 🚀 Push Docker image
+        run: |
+          docker push your_dockerhub_user/your-app:${{ github.sha }}
+          docker push your_dockerhub_user/your-app:latest
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🔐 SSH to Cloud Server & Deploy
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            cd /opt/app/your-app
+            docker pull your_dockerhub_user/your-app:latest
+            docker compose down
+            docker compose up -d
+            docker image prune -f
