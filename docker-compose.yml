@@ -1,20 +1,27 @@
-version: '3.8'
+version: "3.9"
+
 services:
-  mysql:
-    image: mysql:8
-    environment:
-      MYSQL_ROOT_PASSWORD: rootpwd
-      MYSQL_DATABASE: app
-    volumes:
-      - db_data:/var/lib/mysql
-  redis:
-    image: redis:7
-  mongo:
-    image: mongo:6
   app:
-    build: ./service-api
+    container_name: springboot-app
+    image: xiangdd/your-app:latest
+    restart: always
     ports:
-      - 8080:8080
-    depends_on: [ mysql, redis, mongo ]
-volumes:
-  db_data:
+      - "8080:8080"
+
+    # ✅ 把宿主机 application.yml 挂载进容器
+    volumes:
+      - /opt/app/your-app/application.yml:/app/config/application.yml
+
+    environment:
+      # 告诉 Spring Boot 使用外部配置
+      SPRING_CONFIG_LOCATION: file:/app/config/application.yml
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
