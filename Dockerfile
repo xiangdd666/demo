@@ -1,4 +1,10 @@
-FROM eclipse-temurin:17-jdk-jammy
-ARG JAR_FILE=target/service-api-0.0.1-SNAPSHOT.jar
-COPY ${JAR_FILE} /app/app.jar
-ENTRYPOINT ["java","-Xms256m","-Xmx512m","-jar","/app/app.jar"]
+# 使用 JDK 21 基础镜像
+FROM eclipse-temurin:21-jdk-jammy
+
+WORKDIR /app
+COPY target/*.jar app.jar
+
+EXPOSE 8080
+ENV TZ=Asia/Shanghai
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
